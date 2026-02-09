@@ -1,0 +1,311 @@
+local player = game:GetService("Players").LocalPlayer
+local RS = game:GetService("ReplicatedStorage")
+local Events = RS:WaitForChild("Events")
+local ContentProvider = game:GetService("ContentProvider")
+
+local Character = player.Character or player.CharacterAdded:Wait()
+
+local CharEvent = Events:WaitForChild("CharChange")
+
+local Categories = RS:WaitForChild("Categories")
+
+local ScreenGui = player:WaitForChild("PlayerGui"):WaitForChild("AnimGui")
+local CategList = ScreenGui.CategoryList
+local AnimList = ScreenGui.AnimList
+local AnimListName = ScreenGui.AnimListCategory
+
+local OpenList = ScreenGui.OpenLIst
+
+local Anchor = ScreenGui.Anchor
+
+local StopAnim = ScreenGui.StopAnim
+
+local CharBox = ScreenGui.CharChangeBox
+
+local Template = script:WaitForChild("TextButton")
+
+local Explain = ScreenGui.Explain
+local OpenArrow = ScreenGui.openArrow
+local AnchorArrow = ScreenGui.AnchorArrow
+local StopArrow = ScreenGui.StopArrow
+local CharArrow = ScreenGui.CharArrow
+local NextBtn = Explain.TextButton
+
+
+local Humanoid = Character:WaitForChild("Humanoid")
+local Animator = Humanoid:WaitForChild("Animator")
+
+Humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming, false)
+
+local AllAnims = {OpenArrow, AnchorArrow, StopArrow, CharArrow}
+
+for i, v in pairs(Categories:GetDescendants()) do
+	if v:IsA("Animation") then
+		table.insert(AllAnims, v)
+	end
+end
+
+ContentProvider:PreloadAsync(
+	AllAnims
+)
+
+
+
+local function Loadlist(Category)
+	local Categfolder = Categories:FindFirstChild(Category)
+	
+	local ActiveTags = AnimList:GetTags()
+	
+	if ActiveTags ~= nil then
+		for i, v in pairs(ActiveTags) do
+			AnimList:RemoveTag(v)
+		end
+	end
+	
+	AnimList:AddTag(Category)
+	
+	for i, v in pairs(AnimList:GetChildren()) do
+		if v:IsA("TextButton") then
+			v:Destroy()
+		end
+	end
+	
+	AnimListName.Text = Category
+	
+	for i, v in pairs(Categfolder:GetChildren()) do
+		
+		
+		local NewTemp = Template:Clone()
+		NewTemp.Parent = AnimList
+		NewTemp.Name = v.Name
+		NewTemp.Text = v.Name
+		
+		local Animation = v
+
+		local AnimLoaded = Animator:LoadAnimation(Animation)
+
+		AnimLoaded.Looped = true
+				
+		NewTemp.MouseButton1Click:Connect(function()	
+			
+			
+			
+			for i,v in pairs(player.Character.Humanoid:GetPlayingAnimationTracks()) do
+				v:Stop()
+			end
+			
+			AnimLoaded:Play()
+		
+		end)
+	end
+end
+
+local function LoadCategories()
+	
+	for i, v in pairs(CategList:GetChildren()) do
+		if v:IsA("TextButton") then
+			v:Destroy()
+		end
+	end
+
+
+	for i, v in pairs(Categories:GetChildren()) do
+		local NewTemp = Template:Clone()
+		NewTemp.Parent = CategList
+		NewTemp.Name = v.Name
+		NewTemp.Text = v.Name
+		
+		
+
+		NewTemp.MouseButton1Click:Connect(function()
+			if AnimList.Visible == false then
+				AnimList.Visible = true
+				AnimListName.Visible = true
+			end
+			
+			if table.find(AnimList:GetTags(), v.Name) then
+				AnimList.Visible = false
+				AnimListName.Visible = false
+				AnimList:RemoveTag(v.Name)
+			else
+				AnimList.Visible = true
+				Loadlist(v.Name)
+				AnimListName.Visible = true
+			end
+			
+			
+		end)
+	end
+end
+
+
+
+OpenList.MouseButton1Click:Connect(function()	
+	if CategList.Visible == false then
+		CategList.Visible = true
+		LoadCategories()
+	else
+		local ActiveTags = AnimList:GetTags()
+
+		if ActiveTags ~= nil then
+			for i, v in pairs(ActiveTags) do
+				AnimList:RemoveTag(v)
+			end
+		end
+		
+		
+		CategList.Visible = false
+		AnimList.Visible = false
+		AnimListName.Visible = false
+	end
+end)
+
+Anchor.MouseButton1Click:Connect(function()
+	local HRP = Character:FindFirstChild("HumanoidRootPart")
+	
+	if HRP.Anchored == false then
+		HRP.Anchored = true
+
+		HRP.CFrame = CFrame.new(HRP.CFrame.X, HRP.CFrame.Y + 2, HRP.CFrame.Z)
+	else
+		HRP.Anchored = false
+	end
+end)
+
+StopAnim.MouseButton1Click:Connect(function()
+	
+	for i,v in pairs(player.Character.Humanoid:GetPlayingAnimationTracks()) do
+		v:Stop()
+	end
+	
+end)
+
+CharBox.FocusLost:Connect(function(enterpressed, Input)
+	if enterpressed then
+		local Result = CharBox.Text
+		if RS.Models:FindFirstChild(Result) then
+			CharEvent:FireServer(Result)
+		else
+			CharBox.Text = "Model Not Found"
+			task.wait(1)
+			if CharBox.Text == "Model Not Found" then
+				CharBox.Text = ""
+			end
+		end
+	end
+end)
+
+local Dialogue = require(RS.Dialogue.ModuleScript)
+	
+Explain.Text = "Hello, I forgot to explain how to use my Animation Plugins does so heres a small tutorial. (Press Next to go to the next slide)"
+
+if not Character:FindFirstChild("Humanoid"):HasTag("Respawned") then
+	Explain.Visible = true
+
+	ScreenGui.TextLabel.Visible = false
+	CharBox.Visible = false
+	Anchor.Visible = false
+	StopAnim.Visible = false
+	
+	CharBox.Interactable = false
+	Anchor.Interactable = false
+	StopAnim.Interactable = false
+	OpenList.Interactable = false
+else
+	ScreenGui.TextLabel.Visible = true
+	CharBox.Visible = true
+	Anchor.Visible = true
+	StopAnim.Visible = true
+	OpenList.Visible = true
+	ScreenGui.TextLabel.Visible = true
+end
+
+
+
+
+local Pressed = 0
+
+NextBtn.MouseButton1Click:Connect(function()
+	
+	if Pressed == 0 then
+		Pressed = 1
+		
+		Explain.Text = Dialogue.One
+		
+		Explain.Position = UDim2.fromScale(.575, .5)
+		
+		Explain.Size = UDim2.fromScale(.35, .5)
+		
+		LoadCategories()
+		Loadlist("Rental")
+		
+		CategList.Visible = true
+		CategList.Interactable = false
+		
+		AnimList.Visible = true
+		AnimList.Interactable = false
+		
+		OpenList.Visible = true
+		OpenList.Interactable = false
+		
+		OpenArrow.Visible = true
+		
+	elseif Pressed == 1 then
+		Pressed += 1
+		
+		Explain.Text = Dialogue.Two
+		
+		Explain.Position = UDim2.fromScale(.5, .5)
+		
+		Explain.Size = UDim2.fromScale(.5, .5)
+		
+		CategList.Visible = false
+		CategList.Interactable = true
+
+		AnimList.Visible = false
+		AnimList.Interactable = true
+		
+		Anchor.Visible = true
+		
+		OpenArrow.Visible = false
+		AnchorArrow.Visible = true
+		
+	elseif Pressed == 2 then
+		Pressed += 1
+		
+		Explain.Text = Dialogue.Three
+		
+		StopAnim.Visible = true
+		
+		AnchorArrow.Visible = false
+		StopArrow.Visible = true
+		
+	elseif Pressed == 3 then
+		Pressed += 1
+		
+		Explain.Text = Dialogue.Four
+		
+		CharBox.Visible = true
+		ScreenGui.TextLabel.Visible = true
+		
+		StopArrow.Visible = false
+		CharArrow.Visible = true
+		
+	elseif Pressed == 4 then
+		Pressed += 1
+		
+		Explain.Text = Dialogue.Five
+		
+		CharArrow.Visible = false
+		
+	elseif Pressed == 5 then
+		Pressed = 5
+		
+		Explain.Visible = false
+		
+		Anchor.Interactable = true
+		CharBox.Interactable = true
+		StopAnim.Interactable = true
+		OpenList.Interactable = true
+	end
+end)
